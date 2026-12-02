@@ -339,32 +339,34 @@ function pick(p,reload){try{sessionStorage.setItem(SK,p.id)}catch(e){}
  if(reload)return location.reload();unlock(p)}
 function choose(){var a=P(),sw=used;
  var d=ov("<b style='font-size:18px'>Quem está usando?</b><div style='display:grid;gap:8px;margin:12px 0'>"+a.map(function(x,i){
-  return"<div style='display:flex;gap:6px'><button data-i='"+i+"' style='"+BT+";flex:1;padding:14px;font-size:17px'>"+h(x.n)+(x.e?" 🔒":"")+"</button><button data-d='"+i+"' aria-label='Remover perfil' style='padding:0 14px;border:1px solid #ccc;border-radius:12px;background:#fff'>✕</button></div>"}).join("")
+  return"<div style='display:flex;gap:6px'><button data-i='"+i+"' style='"+BT+";flex:1;padding:14px;font-size:17px'>"+h(x.n)+(x.e?" 🔒":"")+"</button><button data-e='"+i+"' aria-label='Editar link e chave' style='padding:0 14px;border:1px solid #ccc;border-radius:12px;background:#fff'>✎</button><button data-d='"+i+"' aria-label='Remover perfil' style='padding:0 14px;border:1px solid #ccc;border-radius:12px;background:#fff'>✕</button></div>"}).join("")
   +"</div><button data-add='1' style='width:100%;padding:12px;font-size:15px;border:1px solid #ee4d2d;color:#ee4d2d;background:#fff;border-radius:12px'>＋ Adicionar perfil</button>"
   +(sw?"<button data-x='1' style='"+GH+"'>Cancelar</button>":""),!sw);
  d.onclick=function(ev){var b=ev.target.closest("button");if(!b)return;
   if(b.dataset.i!==undefined)pick(a[+b.dataset.i],sw);
+  else if(b.dataset.e!==undefined)add(false,a[+b.dataset.e]);
   else if(b.dataset.d!==undefined){var i=+b.dataset.d,x=a[i];if(!confirm("Remover o perfil “"+x.n+"” deste aparelho? A planilha não é apagada."))return;
    var cur=curP&&curP.id===x.id;a.splice(i,1);sP(a);
    if(cur){try{sessionStorage.removeItem(SK)}catch(e){}return location.reload()}
    if(a.length)choose();else add(true)}
   else if(b.dataset.add)add(false);
   else if(b.dataset.x)closeOv()}}
-function add(first){var a=P(),sw=used;
- var d=ov("<b style='font-size:18px'>Novo perfil</b><p style='font-size:13px;color:#6b5951'>Nome de quem vai usar, o endereço da implantação do Apps Script (termina em /exec) e a chave gerada por criarToken na planilha <u>dessa pessoa</u>.</p>"
-  +"<input id='pn' placeholder='Nome (ex.: Rafaela)' maxlength='30' autocomplete='off' style='"+IN+"'><input id='pu' placeholder='https://script.google.com/macros/s/.../exec' autocomplete='off' autocapitalize='off' style='"+IN+"'><input id='pk' type='password' placeholder='Chave' autocomplete='off' style='"+IN+"'>"
+function add(first,ed){var a=P(),sw=used;
+ var d=ov("<b style='font-size:18px'>"+(ed?"Editar perfil":"Novo perfil")+"</b><p style='font-size:13px;color:#6b5951'>"+(ed?"Cole o link e a <u>chave mais recente</u> (a última que o criarToken mostrou). Se o perfil tinha senha, digite uma de novo.":"Nome de quem vai usar, o endereço da implantação do Apps Script (termina em /exec) e a chave gerada por criarToken na planilha <u>dessa pessoa</u>.")+"</p>"
+  +"<input id='pn' placeholder='Nome (ex.: Rafaela)' maxlength='30' autocomplete='off' "+(ed?"readonly ":"")+"style='"+IN+"'><input id='pu' placeholder='https://script.google.com/macros/s/.../exec' autocomplete='off' autocapitalize='off' style='"+IN+"'><input id='pk' type='password' placeholder='Chave' autocomplete='off' style='"+IN+"'>"
   +(SUB?"<input id='pw' type='password' placeholder='Senha do perfil (recomendado, mín. 6)' autocomplete='new-password' style='"+IN+"'><p style='font-size:12px;color:#6b5951;margin:0 0 8px'>Com senha, o link e a chave ficam criptografados neste aparelho e o perfil só abre digitando ela. Esqueceu? Remova o perfil e crie de novo.</p>":"")
   +"<button id='ps' style='"+BT+"'>Salvar e abrir</button>"
   +(a.length?"<button id='pc' style='"+GH+"'>Voltar</button>":""),first);
  var q=function(s){return d.querySelector(s)};
+ if(ed){q("#pn").value=ed.n;if(ed.u)q("#pu").value=ed.u}
  q("#ps").onclick=function(){var n=q("#pn").value.trim(),u=q("#pu").value.trim().replace(/\/+$/,""),t=q("#pk").value.trim(),pw=q("#pw")?q("#pw").value:"";
   if(!n||!URLRE.test(u)||!TKRE.test(t))return alert("Confira o nome, o endereço (https://script.google.com/.../exec) e a chave.");
   if(pw&&pw.length<6)return alert("A senha precisa ter pelo menos 6 caracteres (ou deixe em branco).");
-  var b=P(),same=b.filter(function(x){return x.n.toLowerCase()===n.toLowerCase()})[0];
+  var b=P().filter(function(x){return!ed||x.id!==ed.id}),same=b.filter(function(x){return x.n.toLowerCase()===n.toLowerCase()})[0];
   if(same)return alert("Já existe um perfil chamado “"+same.n+"”. Use outro nome.");
   var dupU=b.filter(function(x){return x.u&&x.u===u})[0],dupT=b.filter(function(x){return x.t&&x.t===t})[0];
   if(dupU||dupT)return alert("Esse link/chave já está no perfil “"+(dupU||dupT).n+"”. Cada pessoa precisa do próprio link e da própria chave, senão os dados se misturam.");
-  var go=function(rec){b.push(rec);sP(b);pick(rec,sw)};
+  var go=function(rec){if(ed){rec.id=ed.id;if(ed.o)rec.o=ed.o;var all=P();all[all.findIndex(function(x){return x.id===ed.id})]=rec;sP(all);pick(rec,true)}else{b.push(rec);sP(b);pick(rec,sw)}};
   if(pw){q("#ps").disabled=true;enc(pw,{u:u,t:t}).then(function(e){go({id:rid(),n:n,e:e})},function(){q("#ps").disabled=false;alert("Não foi possível criptografar neste navegador.")})}
   else go({id:rid(),n:n,u:u,t:t})};
  var pc=q("#pc");if(pc)pc.onclick=choose}
