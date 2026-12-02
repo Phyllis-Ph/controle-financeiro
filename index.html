@@ -430,6 +430,7 @@ function add(first,ed,msg){var a=P(),sw=used;
   else go({id:rid(),n:n,u:u,t:t})};
  var pc=q("#pc");if(pc)pc.onclick=choose}
 window.finPerfis=function(){if(P().length)choose();else add(true)};
+window.finEhPrincipal=function(){return/\*\*\*@/.test(owner)};
 window.finPerfil=function(){return curP?curP.n+(owner&&owner.toLowerCase()!==curP.n.toLowerCase()?" · "+owner:""):""};
 /* bloqueio automático: perfil com senha pede a senha de novo após 5 min com o app em segundo plano */
 document.addEventListener("visibilitychange",function(){
@@ -915,7 +916,7 @@ function telaCheia(){var d=document,el=d.documentElement;
 function maisForm(){
  var B=function(a,k,t){return"<button class='ch' data-a='"+a+"'"+(k?" data-k='"+k+"'":"")+" style='text-align:left'>"+t+"</button>"};
  abre("<small>Menu</small><b>Mais opções</b>","<div class='seg' style='flex-direction:column'>"+B("tab","res","📊 Resumo")+B("tab","fix","🔁 Fixos")+B("tab","met","🎯 Metas")+B("tab","ano","📅 Anual")
-  +B("trf","","⇄ Transferir")+B("imp","","⬆ Importar CSV")+B("exp","","⬇ Exportar CSV")+B("qcnew","","＋ Nova conta")+B("cfg2","","⚙️ Contas e categorias")+B("atu","","↻ Atualizar agora")+B("modo","","📱 Modo de exibição")+B("tc","","⛶ Tela cheia")+B("perfis","","👥 Trocar de usuário / perfis")+"</div>")}
+  +B("trf","","⇄ Transferir")+B("imp","","⬆ Importar CSV")+B("exp","","⬇ Exportar CSV")+B("qcnew","","＋ Nova conta")+B("cfg2","","⚙️ Contas e categorias")+B("atu","","↻ Atualizar agora")+B("modo","","📱 Modo de exibição")+B("tc","","⛶ Tela cheia")+B("perfis","","👥 Trocar de usuário / perfis")+(window.finEhPrincipal&&window.finEhPrincipal()?B("pnovo","","➕ Criar perfil (nova pessoa)"):"")+"</div>")}
 
 /*NL-START*/
 var STOP={gastei:1,paguei:1,comprei:1,recebi:1,ganhei:1,foi:1,deu:1,pix:1,passei:1,gasto:1,de:1,do:1,da:1,no:1,na:1,em:1,com:1,pra:1,para:1,pelo:1,pela:1,um:1,uma:1,o:1,a:1,reais:1,real:1,rs:1,cartao:1,debito:1,credito:1,via:1,ontem:1,hoje:1,anteontem:1};
@@ -1365,7 +1366,7 @@ R.addEventListener("click",function(ev){
  else if(a==="mrem"){if(!confirm("Excluir este movimento?"))return;
   google.script.run.withSuccessHandler(function(){toast("Excluído");load(function(){ddet(b.dataset.d)})}).withFailureHandler(function(e){toast("Erro: "+e.message)}).deleteMov(k)}
  else if(a==="calc")toggleCalc();
- else if(a==="qcnew")qcform();
+ else if(a==="qcnew")qcform();else if(a==="pnovo")pnForm();else if(a==="pnsave")pnSalvar();else if(a==="pncopy")pnCopia();
  else if(a==="qctog"){var qw=$(".qcw");if(qw.innerHTML){qw.innerHTML="";S.qcSel=null}else{qw.innerHTML=qcHTML();S.qcSel="."+k;var qn0=$(".q-n");if(qn0)qn0.focus()}}
  else if(a==="qcsave"){
   var qnm=$(".q-n").value.trim(),qtp=$(".q-t").value,qini=parseFloat($(".q-s").value)||0;
@@ -1432,6 +1433,31 @@ function qcform(next){S.qcNext=next||null;S.qcSel=null;
 R.addEventListener("keydown",function(ev){
  if(ev.key==="Enter"&&ev.target.matches&&ev.target.matches(".q-n,.q-s,.q-c1,.q-c2,.q-c3")){ev.preventDefault();var bb=$("[data-a=qcsave]");if(bb&&!bb.disabled)bb.click()}});
 
+/* ---------- v3.6: criar perfil de outra pessoa (só no perfil principal) ---------- */
+var PNK="";
+function pnForm(){PNK="";
+ abre("<small>Perfis</small><b>Criar perfil</b>",
+  "<p style='font-size:13px;color:var(--mu);margin:6px 0 0'>Cria uma planilha nova (limpa) no seu Google Drive e gera a chave da pessoa.</p>"
+  +"<label>Nome<input class='pn-n' maxlength='30' autocomplete='off' placeholder='Ex.: João'></label>"
+  +"<label>E-mail (recebe os lembretes de vencimento)<input class='pn-e' type='email' inputmode='email' autocapitalize='off' autocomplete='off' placeholder='pessoa@gmail.com'></label>"
+  +"<button class='p full' data-a='pnsave'>Criar perfil e gerar chave</button>");
+ setTimeout(function(){var f=$(".pn-n");if(f)f.focus()},60)}
+function pnSalvar(){var n=($(".pn-n")||{}).value||"",e=($(".pn-e")||{}).value||"",b=$("[data-a=pnsave]");
+ n=n.trim().replace(/\s+/g," ");e=e.trim().toLowerCase();
+ if(n.length<2)return toast("Digite o nome da pessoa");
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e))return toast("Confira o e-mail");
+ if(b){b.disabled=true;b.textContent="Criando a planilha… (pode levar alguns segundos)"}
+ google.script.run.withSuccessHandler(function(r){PNK=r&&r.chave||"";
+  var el=$(".dwb");if(!el)return;
+  el.innerHTML="<p style='font-size:14px;margin:8px 0'><b>Perfil de "+E(r.nome)+" criado.</b> A planilha dela está no seu Drive (Controle Financeiro — "+E(r.nome)+").</p>"
+   +"<label>Chave de "+E(r.nome)+" (copie agora)<input class='pn-k' readonly value='"+E(PNK)+"' style='font-family:ui-monospace,monospace;font-size:13px'></label>"
+   +"<button class='p full' data-a='pncopy'>Copiar chave</button>"
+   +"<p style='font-size:13px;color:var(--mu);margin:12px 0 0'>No app dela: <b>Adicionar perfil</b> → o <b>mesmo link /exec</b> que o seu + esta chave. Envie a chave só para ela. Os lembretes de vencimento chegam no e-mail informado.</p>"})
+  .withFailureHandler(function(er){if(b){b.disabled=false;b.textContent="Criar perfil e gerar chave"}toast("Erro: "+er.message)})
+  .criarPerfilApp(n,e)}
+function pnCopia(){var f=$(".pn-k");if(!PNK)return;
+ var ok=function(){toast("Chave copiada")},no=function(){if(f){f.focus();f.select();try{f.setSelectionRange(0,999)}catch(x){}}toast("Segure e copie a chave")};
+ try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(PNK).then(ok,no);else no()}catch(x){no()}}
 /*CALC-START*/
 /* ---------- v2.6: calculadora (funciona com o numpad) ---------- */
 var CA=$(".calc"),CL={ex:"",prev:"",fresh:false,err:false,h:[],last:null,drag:null};
