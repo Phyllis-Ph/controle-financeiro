@@ -1,0 +1,12 @@
+# nunca versionar dados, chaves ou planilhas
+*.token
+*.key
+.env*
+chave*
+perfis*
+*.csv
+*.xlsx
+*.xls
+*.ods
+*.bak
+.DS_Store
