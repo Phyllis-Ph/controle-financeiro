@@ -10,3 +10,6 @@ perfis*
 *.ods
 *.bak
 .DS_Store
+
+# o backend (Apps Script) vive só no editor do Google
+*.gs
